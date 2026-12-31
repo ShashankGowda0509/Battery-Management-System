@@ -12,7 +12,6 @@ A small, portable C module that analyses a series string of battery cells: it fi
 - [API](#api)
 - [Configuration](#configuration)
 - [Running in Wokwi](#running-in-wokwi)
-- [Host tests](#host-tests)
 - [Scaling from 4 to 16 cells](#scaling-from-4-to-16-cells)
 - [Limitations and future work](#limitations-and-future-work)
 
@@ -27,12 +26,13 @@ A small, portable C module that analyses a series string of battery cells: it fi
 ## Project structure
 | Path | Purpose |
 |---|---|
-| `bms_config.h` | Cell count, timing and limits |
-| `bms_engine.h` | Public types and functions |
-| `bms_engine.c` | Analysis logic |
-| `sketch.ino` | ESP32 input reading, serial log, LED alarm |
-| `diagram.json` | Wokwi circuit |
-| `tests/test_bms.c` | Host test |
+| `BMS/BMS.ino` | ESP32 input reading, serial log, LED alarm |
+| `BMS/bms_config.h` | Cell count, timing and limits |
+| `BMS/bms_engine.h` | Public types and functions |
+| `BMS/bms_engine.c` | Analysis logic |
+| `WOKWI/diagram.json` | Wokwi circuit |
+| `WOKWI/Execution_Image.png` | Screenshot of a simulation run |
+| `Images/` | Circuit schematic and board concept |
 | `report.md` | Short design report |
 
 ## Architecture
@@ -44,7 +44,7 @@ flowchart LR
     C --> E[LED alarm]
     C --> F[Future tasks]
 ```
-The engine receives numbers and returns a report. Replacing potentiometers with a battery monitor IC changes only the input code in `sketch.ino`.
+The engine receives numbers and returns a report. Replacing potentiometers with a battery monitor IC changes only the input code in `BMS.ino`.
 
 ## How it works
 Each call to `bms_update()` runs these steps.
@@ -143,9 +143,12 @@ Edit `bms_config.h`.
 
 ## Running in Wokwi
 1. Create a new ESP32 Arduino project on [wokwi.com](https://wokwi.com).
-2. Copy in `sketch.ino` and `diagram.json`.
-3. Add `bms_config.h`, `bms_engine.h` and `bms_engine.c` as new files.
-4. Start the simulation and open the Serial Monitor.
+2. Replace the contents of Wokwi's `sketch.ino` with those of `BMS/BMS.ino`.
+3. Replace `diagram.json` with `WOKWI/diagram.json`.
+4. Add `bms_config.h`, `bms_engine.h` and `bms_engine.c` from `BMS/` as new files.
+5. Start the simulation and open the Serial Monitor.
+
+![Circuit schematic](Images/bms_wokwi_circuit_schematic.png)
 
 | Component | ESP32 pin | Range |
 |---|---|---|
@@ -160,18 +163,14 @@ Things to try:
 3. Set SoC below 20% and watch the base limit become 50 mV.
 4. Restore cell 3 and watch the trend fall.
 
-The FAULT state cannot be triggered from the potentiometers; the host test covers it.
+The FAULT state cannot be triggered from the potentiometers, because their range stays inside the valid cell voltages.
 
-For the Arduino IDE, put the sources in one folder and rename `sketch.ino` to match the folder name.
+For the Arduino IDE, open `BMS/BMS.ino`. The other source files in the same folder are included automatically.
 
-## Host tests
-The engine builds with GCC on a PC, no board needed.
+### Example run
+At 60% SoC and no load, an imbalance of 44 mV against a 30 mV limit raised WARN.
 
-```sh
-gcc -std=c11 -Wall -Wextra -I. bms_engine.c tests/test_bms.c -o test_bms
-./test_bms
-```
-Add `-DBMS_NUM_CELLS=16` to test 16 cells. The test covers weakest-cell detection, rising and falling trends, CRITICAL and recovery to OK, and FAULT.
+![Wokwi simulation run](WOKWI/Execution_Image.png)
 
 ## Scaling from 4 to 16 cells
 Set `BMS_NUM_CELLS` to 16. No engine code changes.
@@ -189,6 +188,11 @@ Set `BMS_NUM_CELLS` to 16. No engine code changes.
 - **Data structures:** fixed arrays and a ring buffer, sized at compile time.
 
 Sizes were measured with a host GCC build. In Wokwi, cells 5 to 16 are synthesized from the four potentiometers. Real 16-cell hardware needs a monitor IC such as the TI BQ76952.
+
+## Board concept
+An illustration of possible hardware. It has not been built or tested.
+
+![Board concept](Images/bms_manufactured_board_concept.png)
 
 ## Limitations and future work
 | Limitation | Possible improvement |
