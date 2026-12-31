@@ -5,7 +5,7 @@
 |---|---|---|
 | Configuration | bms_config.h | Cell count, window, limits |
 | Analysis (portable C) | bms_engine.h / .c | All calculations, no hardware calls, no malloc |
-| Hardware and consumers | sketch.ino | Reads inputs, logs, drives alarm |
+| Hardware and consumers | BMS.ino | Reads inputs, logs, drives alarm |
 
 Consumers use `bms_report()` and never recompute, so analysis logic exists in one place.
 
